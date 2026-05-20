@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Análise de Dados</title>
+
+<style>
+
+body{
+    margin:0;
+    padding:20px;
+    background:#0f0f0f;
+    color:white;
+    font-family:Arial;
+}
+
+.container{
+    max-width:1300px;
+    margin:auto;
+}
+
+h1{
+    text-align:center;
+    color:#00ff88;
+    margin-bottom:30px;
+}
+
+.card{
+    background:#1c1c1c;
+    padding:20px;
+    border-radius:15px;
+    margin-bottom:20px;
+    box-shadow:0 0 10px rgba(0,0,0,0.4);
+}
+
+.grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:20px;
+}
+
+input{
+    width:100%;
+    padding:15px;
+    border:none;
+    border-radius:10px;
+    font-size:18px;
+    margin-top:10px;
+    box-sizing:border-box;
+}
+
+button{
+    width:100%;
+    padding:15px;
+    border:none;
+    border-radius:10px;
+    margin-top:10px;
+    background:#00ff88;
+    color:black;
+    font-weight:bold;
+    font-size:18px;
+    cursor:pointer;
+}
+
+button:hover{
+    background:#00cc6a;
+}
+
+.history{
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+    margin-top:15px;
+}
+
+.number{
+    width:50px;
+    height:50px;
+    border-radius:50%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-weight:bold;
+    font-size:18px;
+}
+
+.red{
+    background:#c62828;
+}
+
+.black{
+    background:#222;
+    border:1px solid #555;
+}
+
+.green{
+    background:#0b8f3c;
+}
+
+.data-line{
+    margin-top:15px;
+    line-height:1.8;
+}
+
+.highlight{
+    color:#00ff88;
+    font-weight:bold;
+}
+
+.alert{
+    background:#2b1a1a;
+    border-left:5px solid red;
+    padding:15px;
+    margin-top:10px;
+    border-radius:10px;
+}
+
+.suggestion-number{
+    display:inline-block;
+    padding:12px;
+    margin:5px;
+    border-radius:8px;
+    background:#00ff88;
+    color:black;
+    font-weight:bold;
+    font-size:18px;
+}
+
+.reason-box{
+    margin-top:20px;
+    background:#121212;
+    padding:15px;
+    border-radius:10px;
+    line-height:1.8;
+}
+
+@media(max-width:900px){
+
+    .grid{
+        grid-template-columns:1fr;
+    }
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>📊 ANÁLISE DE DADOS</h1>
+
+<div class="card">
+
+<h2>🎯 Registrar Número</h2>
+
+<input
+type="number"
+id="numberInput"
+min="0"
+max="36"
+placeholder="Digite o número que saiu na roleta"
+/>
+
+<button onclick="addNumber()">
+Registrar
+</button>
+
+</div>
+
+<div class="card">
+
+<h2>📜 Histórico</h2>
+
+<div class="history" id="history"></div>
+
+</div>
+
+<div class="grid">
+
+<div class="card">
+
+<h2>🔥 Dados Estatísticos</h2>
+
+<div id="dataArea"></div>
+
+</div>
+
+<div class="card">
+
+<h2>🚨 Alertas</h2>
+
+<div id="alertsArea"></div>
+
+</div>
+
+</div>
+
+<div class="card">
+
+<h2>🎯 Indicação de Jogo</h2>
+
+<div id="suggestionArea"></div>
+
+</div>
+
+</div>
+
+<script>
+
+const history = [];
+
+const redNumbers = [
+1,3,5,7,9,12,14,16,18,
+19,21,23,25,27,30,32,34,36
+];
+
+// ordem real da roleta europeia
+const roulette = [
+0,32,15,19,4,21,2,25,17,34,
+6,27,13,36,11,30,8,23,10,5,
+24,16,33,1,20,14,31,9,22,18,
+29,7,28,12,35,3,26
+];
+
+///////////////////////////////////////////////////////////
+
+function getColor(number){
+
+    if(number === 0) return "green";
+
+    return redNumbers.includes(number)
+    ? "red"
+    : "black";
+}
+
+///////////////////////////////////////////////////////////
+
+function getColumn(number){
+
+    if(number === 0) return 0;
+
+    if((number - 1) % 3 === 0) return 1;
+
+    if((number - 2) % 3 === 0) return 2;
+
+    return 3;
+}
+
+///////////////////////////////////////////////////////////
+
+function addNumber(){
+
+    const input = document.getElementById("numberInput");
+
+    const number = parseInt(input.value);
+
+    if(isNaN(number) || number < 0 || number > 36){
+
+        alert("Digite um número válido.");
+        return;
+    }
+
+    history.push(number);
+
+    input.value = "";
+
+    renderHistory();
+
+    updateData();
+
+    updateAlerts();
+
+    updateSuggestions();
+}
+
+///////////////////////////////////////////////////////////
+
+function renderHistory(){
+
+    const historyDiv = document.getElementById("history");
+
+    historyDiv.innerHTML = "";
+
+    history.slice().reverse().forEach(num => {
+
+        const div = document.createElement("div");
+
+        div.classList.add("number");
+
+        div.classList.add(getColor(num));
+
+        div.innerText = num;
+
+        historyDiv.appendChild(div);
+
+    });
+}
+
+///////////////////////////////////////////////////////////
+
+function updateData(){
+
+    const dataArea = document.getElementById("dataArea");
+
+    const last50 = history.slice(-50);
+
+    const frequency = {};
+
+    for(let i = 0; i <= 36; i++){
+
+        frequency[i] = 0;
+    }
+
+    last50.forEach(num => {
+
+        frequency[num]++;
+    });
+
+    const sorted = Object.entries(frequency)
+    .sort((a,b) => b[1] - a[1]);
+
+    const hot = sorted.slice(0,5);
+
+    const cold = sorted.slice(-5);
+
+    ///////////////////////////////////////////////////////
+
+    let redCount = 0;
+    let blackCount = 0;
+
+    history.slice(-10).forEach(num => {
+
+        if(getColor(num) === "red") redCount++;
+
+        if(getColor(num) === "black") blackCount++;
+
+    });
+
+    ///////////////////////////////////////////////////////
+
+    let col1 = 0;
+    let col2 = 0;
+    let col3 = 0;
+
+    history.slice(-20).forEach(num => {
+
+        const col = getColumn(num);
+
+        if(col === 1) col1++;
+
+        if(col === 2) col2++;
+
+        if(col === 3) col3++;
+
+    });
+
+    ///////////////////////////////////////////////////////
+
+    dataArea.innerHTML = `
+
+    <div class="data-line">
+
+    <span class="highlight">
+    🔥 Top 5 Quentes (50 rodadas)
+    </span>
+
+    <br><br>
+
+    ${hot.map(n => `
+        Número ${n[0]} → ${n[1]}x
+    `).join("<br>")}
+
+    </div>
+
+    <hr>
+
+    <div class="data-line">
+
+    <span class="highlight">
+    ❄️ Top 5 Frios (50 rodadas)
+    </span>
+
+    <br><br>
+
+    ${cold.map(n => `
+        Número ${n[0]} → ${n[1]}x
+    `).join("<br>")}
+
+    </div>
+
+    <hr>
+
+    <div class="data-line">
+
+    <span class="highlight">
+    🎨 Últimas 10 Rodadas
+    </span>
+
+    <br><br>
+
+    🔴 Vermelhos: ${redCount}
+    <br>
+
+    ⚫ Pretos: ${blackCount}
+
+    </div>
+
+    <hr>
+
+    <div class="data-line">
+
+    <span class="highlight">
+    📚 Colunas (20 rodadas)
+    </span>
+
+    <br><br>
+
+    Coluna 1: ${col1}
+    <br>
+
+    Coluna 2: ${col2}
+    <br>
+
+    Coluna 3: ${col3}
+
+    </div>
+
+    `;
+}
+
+///////////////////////////////////////////////////////////
+
+function countAbsence(group){
+
+    let count = 0;
+
+    for(let i = history.length - 1; i >= 0; i--){
+
+        if(group.includes(history[i])){
+
+            break;
+
+        }else{
+
+            count++;
+        }
+    }
+
+    return count;
+}
+
+///////////////////////////////////////////////////////////
+
+function updateAlerts(){
+
+    const alertsArea = document.getElementById("alertsArea");
+
+    alertsArea.innerHTML = "";
+
+    ///////////////////////////////////////////////////////
+    // CORES
+    ///////////////////////////////////////////////////////
+
+    let streak = 1;
+
+    for(let i = history.length - 1; i > 0; i--){
+
+        const current = getColor(history[i]);
+
+        const previous = getColor(history[i - 1]);
+
+        if(current === previous && current !== "green"){
+
+            streak++;
+
+        }else{
+
+            break;
+        }
+    }
+
+    if(streak >= 8){
+
+        alertsArea.innerHTML += `
+
+        <div class="alert">
+
+        ⚠️ ${streak} números seguidos da mesma cor.
+
+        </div>
+
+        `;
+    }
+
+    ///////////////////////////////////////////////////////
+    // COLUNAS AUSENTES
+    ///////////////////////////////////////////////////////
+
+    for(let col = 1; col <= 3; col++){
+
+        let absent = 0;
+
+        for(let i = history.length - 1; i >= 0; i--){
+
+            if(getColumn(history[i]) !== col){
+
+                absent++;
+
+            }else{
+
+                break;
+            }
+        }
+
+        if(absent >= 5){
+
+            alertsArea.innerHTML += `
+
+            <div class="alert">
+
+            ⚠️ Coluna ${col} ausente há ${absent} rodadas.
+
+            </div>
+
+            `;
+        }
+    }
+
+    ///////////////////////////////////////////////////////
+    // TERMINAIS AUSENTES
+    ///////////////////////////////////////////////////////
+
+    for(let t = 0; t <= 9; t++){
+
+        let absent = 0;
+
+        for(let i = history.length - 1; i >= 0; i--){
+
+            if(history[i] % 10 !== t){
+
+                absent++;
+
+            }else{
+
+                break;
+            }
+        }
+
+        if(absent >= 10){
+
+            let terminals = [];
+
+            for(let n = t; n <= 36; n += 10){
+
+                terminals.push(n);
+            }
+
+            alertsArea.innerHTML += `
+
+            <div class="alert">
+
+            ⚠️ Terminal ${t} ausente há ${absent} rodadas.
+
+            <br><br>
+
+            Números:
+            (${terminals.join(", ")})
+
+            </div>
+
+            `;
+        }
+    }
+
+    ///////////////////////////////////////////////////////
+    // VIZINHOS AUSENTES
+    ///////////////////////////////////////////////////////
+
+    for(let i = 0; i < roulette.length; i++){
+
+        const neighbors = [];
+
+        for(let j = -2; j <= 2; j++){
+
+            const index =
+            (i + j + roulette.length) % roulette.length;
+
+            neighbors.push(roulette[index]);
+        }
+
+        const absentCount = countAbsence(neighbors);
+
+        if(absentCount >= 15){
+
+            alertsArea.innerHTML += `
+
+            <div class="alert">
+
+            ⚠️ Vizinhos ausentes há ${absentCount} rodadas.
+
+            <br><br>
+
+            Grupo:
+            (${neighbors.join(", ")})
+
+            </div>
+
+            `;
+        }
+    }
+}
+
+///////////////////////////////////////////////////////////
+
+function updateSuggestions(){
+
+    const suggestionArea =
+    document.getElementById("suggestionArea");
+
+    const scores = {};
+
+    for(let i = 0; i <= 36; i++){
+
+        scores[i] = 0;
+    }
+
+    ///////////////////////////////////////////////////////
+    // FRIOS
+    ///////////////////////////////////////////////////////
+
+    const last50 = history.slice(-50);
+
+    const frequency = {};
+
+    for(let i = 0; i <= 36; i++){
+
+        frequency[i] = 0;
+    }
+
+    last50.forEach(num => {
+
+        frequency[num]++;
+    });
+
+    Object.entries(frequency).forEach(([num, freq]) => {
+
+        if(freq <= 1){
+
+            scores[num] += 3;
+        }
+    });
+
+    ///////////////////////////////////////////////////////
+    // VIZINHOS
+    ///////////////////////////////////////////////////////
+
+    const lastNumber = history[history.length - 1];
+
+    const index = roulette.indexOf(lastNumber);
+
+    if(index !== -1){
+
+        for(let i = -3; i <= 3; i++){
+
+            const pos =
+            (index + i + roulette.length)
+            % roulette.length;
+
+            const neighbor = roulette[pos];
+
+            scores[neighbor] += 4;
+        }
+    }
+
+    ///////////////////////////////////////////////////////
+    // COLUNAS AUSENTES
+    ///////////////////////////////////////////////////////
+
+    for(let col = 1; col <= 3; col++){
+
+        let absent = 0;
+
+        for(let i = history.length - 1; i >= 0; i--){
+
+            if(getColumn(history[i]) !== col){
+
+                absent++;
+
+            }else{
+
+                break;
+            }
+        }
+
+        if(absent >= 5){
+
+            for(let i = 1; i <= 36; i++){
+
+                if(getColumn(i) === col){
+
+                    scores[i] += 3;
+                }
+            }
+        }
+    }
+
+    ///////////////////////////////////////////////////////
+    // TERMINAIS AUSENTES
+    ///////////////////////////////////////////////////////
+
+    const absentTerminals = [];
+
+    for(let t = 0; t <= 9; t++){
+
+        let absent = 0;
+
+        for(let i = history.length - 1; i >= 0; i--){
+
+            if(history[i] % 10 !== t){
+
+                absent++;
+
+            }else{
+
+                break;
+            }
+        }
+
+        if(absent >= 10){
+
+            absentTerminals.push(t);
+
+            for(let n = t; n <= 36; n += 10){
+
+                scores[n] += 4;
+            }
+        }
+    }
+
+    ///////////////////////////////////////////////////////
+    // SELEÇÃO FINAL
+    ///////////////////////////////////////////////////////
+
+    const selected =
+    Object.entries(scores)
+    .sort((a,b) => b[1] - a[1])
+    .slice(0,12)
+    .map(item => Number(item[0]));
+
+    ///////////////////////////////////////////////////////
+
+    suggestionArea.innerHTML = `
+
+    <div>
+
+    ${selected.map(num => `
+        <span class="suggestion-number">
+        ${num}
+        </span>
+    `).join("")}
+
+    </div>
+
+    <div class="reason-box">
+
+    <strong>📈 Motivos da indicação:</strong>
+
+    <br><br>
+
+    🔥 Estratégia de vizinhos baseada no último número.
+
+    <br><br>
+
+    ❄️ Prioridade para números frios das últimas 50 rodadas.
+
+    <br><br>
+
+    📚 Reforço em colunas ausentes.
+
+    <br><br>
+
+    🎯 Terminais ausentes identificados:
+    ${
+        absentTerminals.length
+        ? absentTerminals.join(", ")
+        : "Nenhum"
+    }
+
+    <br><br>
+
+    ⚠️ A seleção é baseada em tendências estatísticas
+    e não garante acertos.
+
+    </div>
+
+    `;
+}
+
+</script>
+
+</body>
+</html>
